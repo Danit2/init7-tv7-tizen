@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Init7 TV</title>
+    <link rel="stylesheet" href="css/app.css" />
+    <!-- Samsung Product API (AVPlay); only present on the TV -->
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
+    <!-- hls.js: desktop preview and the optional HTML5 engine -->
+    <script src="vendor/hls.min.js"></script>
+  </head>
+  <body>
+    <!-- On the TV the picture is AVPlay's video plane behind the page; this element is used only by the
+         HTML5 engine and the desktop preview. -->
+    <video id="html5-player" playsinline></video>
+    <div id="subtitles" class="hidden"></div>
+
+    <div id="banner" class="hidden"></div>
+    <div id="chlist" class="hidden"></div>
+    <div id="guide" class="hidden"></div>
+    <div id="menu" class="hidden"></div>
+    <div id="settings" class="hidden"></div>
+
+    <div id="spinner" class="hidden"></div>
+    <div id="reconnect" class="hidden"></div>
+    <div id="numentry" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+    <div id="status" class="hidden"></div>
+
+    <script src="js/util.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/channels.js"></script>
+    <script src="js/details.js"></script>
+    <script src="js/epg.js"></script>
+    <script src="js/relay.js"></script>
+    <script src="js/tracks.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/banner.js"></script>
+    <script src="js/chlist.js"></script>
+    <script src="js/guide.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/settings-view.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

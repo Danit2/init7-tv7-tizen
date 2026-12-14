@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://init7.net/Init7TV" version="2.0.0" viewmodes="maximized">
+    <tizen:application id="Init7TVApp.Init7TV" package="Init7TVApp" required_version="3.0"/>
+    <content src="index.html"/>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <icon src="icon.png"/>
+    <name>Init7 TV</name>
+    <description>Inoffizielle TV7-App für Init7-Anschlüsse: alle 242 Sender (Multicast und HLS), Full HD für SRF/RTS/RSI, TV-Guide</description>
+    <author>Init7 TV für Tizen (inoffiziell)</author>
+    <access origin="*" subdomains="true"/>
+    <tizen:allow-navigation>*</tizen:allow-navigation>
+    <tizen:content-security-policy>default-src * 'self' data: blob: filesystem: 'unsafe-inline' 'unsafe-eval'; style-src * 'self' 'unsafe-inline'; script-src * 'self' 'unsafe-inline' 'unsafe-eval'; media-src * data: blob:; img-src * data: blob:; connect-src *;</tizen:content-security-policy>
+    <tizen:service id="Init7TVApp.UdpxyService" auto-restart="true" on-boot="false">
+        <tizen:content src="service/relay-service.js"/>
+        <tizen:name>Init7RelayService</tizen:name>
+        <tizen:description>Multicast-Relay im TV: empfängt die Init7-Multicast-Sender und liefert sie per HTTP an den Player</tizen:description>
+    </tizen:service>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.display"/>
+    <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-saver="disable" context-menu="disable" background-support="enable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>
