@@ -30,6 +30,18 @@ jobs:
 
       - name: Unit tests
         run: npm test
+        
+      - name: Restore signing certificate
+        env:
+          TIZEN_AUTHOR_P12: ${{ secrets.TIZEN_AUTHOR_P12 }}
+        run: |
+          if [ -n "$TIZEN_AUTHOR_P12" ]; then
+            mkdir -p .tizen-certs/Author
+            echo "$TIZEN_AUTHOR_P12" | base64 -d > .tizen-certs/Author/init7tv_author.p12
+            echo "Zertifikat wiederhergestellt"
+          else
+            echo "::warning::Kein TIZEN_AUTHOR_P12 – es wird ein neues Zertifikat erzeugt"
+          fi
 
       - name: Build and sign Init7TV.wgt
         env:
