@@ -102,7 +102,7 @@
       transport: 'multicast',
       engine: 'avplay',
       stream: stream,
-      via: relay.internal() ? 'relay' : 'udpxy',
+      via: relay.direct() ? 'direct' : relay.internal() ? 'relay' : 'udpxy',
     };
   }
 
@@ -330,6 +330,7 @@
       if (g === gen && !attempt.prepared) fail('timeout');
     }, PREPARE_TIMEOUT.multicast);
     if (plan.via === 'relay') noPacketTimer = setTimeout(() => checkNoPackets(g), NO_PACKET_MS);
+    else if (plan.via === 'direct') noPacketTimer = setTimeout(() => directNoPackets(g), NO_PACKET_MS);
     avOpen(url, g, settings.get('playBuffer'), started, (e) => {
       console.warn('[init7tv] Multicast-Start fehlgeschlagen', e);
       fail('error');
@@ -575,6 +576,19 @@
       logStart('retry');
       load();
     }, delay);
+  }
+
+  // Direct UDP has no relay to query: if nothing plays within NO_PACKET_MS, the box most likely isn't
+  // receiving the group (not on the Init7 network, or IGMP not forwarding). Show the same hint; a real
+  // start clears it (started() resets noMulticast), otherwise the prepare timeout fails and retries.
+  function directNoPackets(g) {
+    noPacketTimer = 0;
+    const s = session;
+    if (g !== gen || !s || attempt.prepared) return;
+    s.noMulticast = true;
+    const ctx = retryContext(s);
+    ctx.noMulticast = true;
+    onState('no-multicast', ctx);
   }
 
   function checkNoPackets(g) {

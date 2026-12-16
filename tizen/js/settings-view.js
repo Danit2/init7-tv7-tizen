@@ -20,6 +20,7 @@
   const SOURCE = [
     { v: 'tv', label: 'Im TV (eingebaut)' },
     { v: 'udpxy', label: 'Externer udpxy' },
+    { v: 'direct', label: 'Direkt (UDP)' },
   ];
   const ENGINE = [
     { v: 'auto', label: 'Automatisch' },
@@ -37,6 +38,9 @@
     fhd: 'SRF 1, SRF zwei, SRF info, RTS 1, RTS 2, RSI LA 1 und RSI LA 2 in 1080p (HEVC, ca. 27 Mbit/s) statt 720p.',
     tv: 'Der Relay-Dienst der App empfängt Multicast direkt im TV. Kein weiteres Gerät nötig.',
     udpxy: 'Ein udpxy-Server im Heimnetz empfängt Multicast und liefert ihn per HTTP an den TV.',
+    direct:
+      'Das Gerät spielt die UDP-Multicast-Adresse selbst ab, ohne Relay. Nur wenn das Gerät direkt am ' +
+      'Init7-Netz hängt und UDP kann (z. B. SSSP-Signage) – normale TVs können das nicht.',
     host: 'Adresse des udpxy-Servers, z. B. 192.168.1.10:4022. OK zum Bearbeiten.',
     engine:
       'Nur für HLS-Empfang. Automatisch: HD-Sender über AVPlay HLS, SD-Sender (MPEG-2) Segment für Segment. Zur Fehlersuche.',
@@ -217,12 +221,12 @@
   }
 
   function infoRows() {
+    const src = settings.get('source');
     const relayText =
       relayState === null ? 'wird geprüft …' : relayState ? 'erreichbar' : 'nicht erreichbar';
-    const rows = [
-      ['Version', 'v' + TV.version],
-      [settings.get('source') === 'udpxy' ? 'udpxy' : 'Relay-Dienst', relayText],
-    ];
+    const rows = [['Version', 'v' + TV.version]];
+    if (src === 'direct') rows.push(['Quelle', 'Direkt (UDP)']);
+    else rows.push([src === 'udpxy' ? 'udpxy' : 'Relay-Dienst', relayText]);
     if (access) rows.push(['Anschluss', (access.allowed ? 'Init7 · ' : 'nicht freigeschaltet · ') + access.ip]);
     return rows;
   }

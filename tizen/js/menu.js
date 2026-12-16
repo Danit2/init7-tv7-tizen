@@ -14,6 +14,7 @@
   const VIA_LABELS = {
     relay: 'Multicast (TV-intern)',
     udpxy: 'Multicast (udpxy)',
+    direct: 'Multicast (direkt UDP)',
     hls: 'HLS (AVPlay)',
     ts: 'HLS (Segmente)',
     html5: 'HLS (HTML5)',

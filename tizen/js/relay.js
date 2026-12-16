@@ -11,7 +11,10 @@
   let ready = false;
   let lastCheck = 0;
 
-  const internal = () => settings.get('source') !== 'udpxy';
+  // 'direct' plays the udp:// multicast address straight in AVPlay (no relay), for a device that is on the
+  // Init7 network and can open UDP itself (e.g. an SSSP signage player). 'tv' uses the app's own service.
+  const direct = () => settings.get('source') === 'direct';
+  const internal = () => !direct() && settings.get('source') !== 'udpxy';
   const cleanHost = (h) =>
     String(h || '')
       .trim()
@@ -108,12 +111,15 @@
       lastCheck = 0;
     },
     isReady: () => ready || !internal(),
-    // For the settings page: whether the relay (or the udpxy server) answers right now.
-    check: () => ping(2000),
+    // For the settings page: whether the relay (or the udpxy server) answers right now. Direct UDP has
+    // nothing to probe — the stream simply plays or fails.
+    check: () => (direct() ? Promise.resolve(true) : ping(2000)),
     internal,
+    direct,
     host,
     available: () => !!(window.tizen || !internal()),
-    url: (group) => 'http://' + host() + '/udp/' + group,
+    // Direct: the bare udp:// address for AVPlay. Relay/udpxy: the multicast forwarded over HTTP.
+    url: (group) => (direct() ? 'udp://' + group : 'http://' + host() + '/udp/' + group),
     // Track and codec info and packet counters exist only on the app's own relay, not on udpxy.
     infoUrl: (group) => (internal() ? 'http://' + TV_HOST + '/info/' + group : null),
     statsUrl: () => (internal() ? 'http://' + TV_HOST + '/stats' : null),

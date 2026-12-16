@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.5.0
+
+- Neue Multicast-Quelle **„Direkt (UDP)"** neben „Im TV (eingebaut)" und „Externer udpxy". Das Gerät spielt
+  die `udp://`-Multicast-Adresse direkt ab, ganz ohne Relay – für ein Gerät, das direkt am Init7-Netz hängt
+  und UDP selbst empfangen kann (z. B. ein SSSP-Signage-Player). Normale Consumer-TVs können das nicht.
+- Kommt bei „Direkt" nach ein paar Sekunden kein Bild, zeigt die App denselben Multicast-/IGMP-Hinweis wie
+  beim Relay (meist: Gerät nicht am Init7-Netz oder IGMP leitet die Gruppe nicht weiter).
+
 ## 2.4.0
 
 - Neue Einstellung **„Wiedergabepuffer"** (Erweitert, 1–5 s, Standard 2 s). Ein größerer Puffer glättet kleine

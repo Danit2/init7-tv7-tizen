@@ -2,7 +2,7 @@
 (function (TV) {
   'use strict';
 
-  TV.version = '2.4.0';
+  TV.version = '2.5.0';
 
   const util = TV.util;
   const K = util.KEY;
