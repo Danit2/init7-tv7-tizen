@@ -28,6 +28,8 @@
     { v: 'html5', label: 'HTML5 (hls.js)' },
   ];
 
+  const BUFFER = [1, 2, 3, 4, 5].map((n) => ({ v: n, label: n + ' s' }));
+
   const NOTES = {
     multicast:
       'Alle 242 Sender über Multicast: näher am Live-Signal und mit allen Tonspur-Bezeichnungen. Braucht IGMP im Heimnetz.',
@@ -38,6 +40,9 @@
     host: 'Adresse des udpxy-Servers, z. B. 192.168.1.10:4022. OK zum Bearbeiten.',
     engine:
       'Nur für HLS-Empfang. Automatisch: HD-Sender über AVPlay HLS, SD-Sender (MPEG-2) Segment für Segment. Zur Fehlersuche.',
+    buffer:
+      'Wie viel der Player vor dem Abspielen puffert. Höher = ruhigerer Ton über Relay/udpxy, aber etwas trägerer ' +
+      'Senderwechsel. Bei Ton-Stockern erhöhen. Standard: 2 s.',
     access:
       'Prüft beim Start, ob der Anschluss für Init7 TV7 freigeschaltet ist. Auf „Aus“, wenn der Stream über einen ' +
       'Relay/udpxy aus einem getrennten Netz kommt.',
@@ -146,6 +151,11 @@
       );
     }
     list.push(
+      choice('Wiedergabepuffer (Erweitert)', 'playBuffer', BUFFER, NOTES.buffer, (v) => {
+        settings.set('playBuffer', v);
+        TV.actions.toast('Puffer: ' + v + ' s');
+        if (TV.player.current()) TV.player.restart('buffer');
+      }),
       choice('HLS-Player (Erweitert)', 'engine', ENGINE, NOTES.engine, (v) => {
         settings.set('engine', v);
         const info = TV.player.streamInfo();

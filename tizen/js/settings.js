@@ -28,7 +28,15 @@
     engine: 'auto', // HLS playback: 'auto' | 'avplay' (AVPlay HLS) | 'ts' (AVPlay segments) | 'html5' (hls.js)
     ignoreAccessCheck: false, // skip the Init7 entitlement gate — for a relay/udpxy that feeds a separate network
     apiProxy: '', // base URL of a proxy for the Init7 HTTP endpoints (lineup, EPG, Full HD, logos); '' = direct
+    playBuffer: 2, // seconds AVPlay buffers before playing; higher = smoother over a relay/udpxy, slower zapping
   };
+
+  // Clamps the playback buffer to the range the UI offers (whole seconds, 1–5).
+  function clampBuffer(v) {
+    const n = Math.round(Number(v));
+    if (!isFinite(n)) return DEFAULTS.playBuffer;
+    return Math.min(5, Math.max(1, n));
+  }
 
   const settings = {
     get(k, def) {
@@ -37,7 +45,7 @@
       return DEFAULTS[k];
     },
     set(k, v) {
-      data[k] = v;
+      data[k] = k === 'playBuffer' ? clampBuffer(v) : v;
       save();
     },
     remove(k) {

@@ -330,7 +330,7 @@
       if (g === gen && !attempt.prepared) fail('timeout');
     }, PREPARE_TIMEOUT.multicast);
     if (plan.via === 'relay') noPacketTimer = setTimeout(() => checkNoPackets(g), NO_PACKET_MS);
-    avOpen(url, g, 1, started, (e) => {
+    avOpen(url, g, settings.get('playBuffer'), started, (e) => {
       console.warn('[init7tv] Multicast-Start fehlgeschlagen', e);
       fail('error');
     });
@@ -347,7 +347,7 @@
       if (settings.get('engine') === 'auto') session.tsFallback = true;
       fail('timeout');
     }, PREPARE_TIMEOUT.hls);
-    avOpen(url, g, 2, started, (e) => {
+    avOpen(url, g, Math.max(2, settings.get('playBuffer')), started, (e) => {
       console.warn('[init7tv] HLS-Start fehlgeschlagen', e);
       // Automatic engine: AVPlay's HLS engine can't play this stream, use the segments directly.
       if (settings.get('engine') === 'auto' && !attempt.prepared) session.tsFallback = true;

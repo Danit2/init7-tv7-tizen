@@ -1,6 +1,6 @@
 {
   "name": "init7-tv-tizen",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Inoffizielle Samsung-Tizen-App für Init7 TV7: alle 242 Sender (Multicast und HLS), Full HD für SRF/RTS/RSI, TV-Guide",
   "private": true,
   "scripts": {

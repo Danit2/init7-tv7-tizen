@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.4.0
+
+- Neue Einstellung **„Wiedergabepuffer"** (Erweitert, 1–5 s, Standard 2 s). Ein größerer Puffer glättet kleine
+  Ton-/Bild-Stocker, wenn der Stream über einen Relay bzw. externen udpxy kommt (dessen TCP-Schübe der Player
+  sonst mit nur 1 s Reserve abfangen musste) – dafür wird der Senderwechsel etwas träger.
+- Der Puffer galt bisher fest mit 1 s für Multicast/udpxy; er ist jetzt einstellbar und wird auf den laufenden
+  Sender sofort angewandt.
+
 ## 2.3.0
 
 - Untertitel sind jetzt zuverlässig von Haus aus **aus** – auch bei den SRG-Full-HD-Sendern, die kurz nach dem
