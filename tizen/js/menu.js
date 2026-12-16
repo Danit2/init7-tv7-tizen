@@ -63,9 +63,20 @@
       },
     ];
     if (sub) {
+      // The stream lists selectable subtitle tracks: offer the list (Aus + each language).
       list.push({
         html: `Untertitel: ${esc(sub.name)} <span class="m-more">›</span>`,
         act: () => setMode('subs'),
+      });
+    } else if (player.subtitlesAvailable()) {
+      // No selectable track, but the player may still render DVB subtitles (SRG Full HD): plain on/off.
+      const on = player.subtitlesOn();
+      list.push({
+        html: `Untertitel: ${on ? 'Ein' : 'Aus'}`,
+        act() {
+          player.setSubtitles(!on);
+          TV.actions.toast(on ? 'Untertitel aus' : 'Untertitel ein');
+        },
       });
     }
     list.push({

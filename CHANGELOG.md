@@ -1,5 +1,14 @@
 # Änderungen
 
+## 2.3.0
+
+- Untertitel sind jetzt zuverlässig von Haus aus **aus** – auch bei den SRG-Full-HD-Sendern, die kurz nach dem
+  Umschalten von selbst einen DVB-Untertitel einblenden. Dieser wird jetzt aktiv unterdrückt und beim
+  Sender-/Segmentwechsel erneut zurückgesetzt.
+- Im ▶-Menü gibt es immer einen **Untertitel**-Eintrag, solange ein Sender läuft: eine Auswahl (Aus + Sprachen),
+  wenn der Stream wählbare Untertitelspuren meldet, sonst einen einfachen Schalter **„Untertitel: Aus/Ein“**
+  (für die Full-HD-Sender, bei denen keine wählbare Spur gemeldet wird).
+
 ## 2.2.0
 
 - Neue Einstellung **„API-Proxy“** (Erweitert). Zeigt ein Player auf ein Gerät, das am Init7-Anschluss hängt

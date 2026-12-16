@@ -57,7 +57,8 @@
       trackChosen: false,
       pmt: null, // PMT description of the multicast stream (relay /info), if it matches the player's tracks
       subs: [], // [{ index, lang }]
-      subSel: -1,
+      subSel: -1, // index into `subs` of the chosen subtitle track, or -1 for none
+      subForceOn: false, // show subtitles even when the player lists no selectable track (DVB subs on FHD)
       videoCodec: null,
       noMulticast: false,
       starting: null, // startLog entry of the current start, until playback runs
@@ -221,7 +222,16 @@
       },
       onevent() {},
       onsubtitlechange(duration, text) {
-        if (!mine() || !subtitleEl || session.subSel < 0) return;
+        if (!mine() || !subtitleEl) return;
+        // Subtitles should be off, but the stream pushed one anyway (FHD DVB subs): suppress it again.
+        if (session.subSel < 0 && !session.subForceOn) {
+          try {
+            av.setSilentSubtitle(true);
+          } catch (e) {
+            // no subtitle support
+          }
+          return;
+        }
         const t = String(text || '').trim();
         if (!t) return;
         subtitleEl.textContent = t;
@@ -256,11 +266,7 @@
           try {
             applyRect();
             av.play();
-            try {
-              av.setSilentSubtitle(session.subSel < 0);
-            } catch (e) {
-              // no subtitle support
-            }
+            applySubtitleState();
             onReady();
           } catch (e) {
             onFail(e);
@@ -288,6 +294,8 @@
     }
     onState('playing');
     readTracks();
+    // FHD DVB subtitles can switch on a moment after playback starts; re-assert the desired state a few times.
+    subtitleReassert();
   }
 
   // Playback clock moved: stall watchdog, recovery and the "running" state.
@@ -412,7 +420,7 @@
         } else {
           // Every segment is a new stream for AVPlay: carry the chosen tracks over.
           if (session.trackChosen) applyAudio(session.audioSel);
-          if (session.subSel >= 0) applySubtitle(session.subSel);
+          applySubtitleState();
         }
         progressed(-1 - ts.count++);
       },
@@ -682,7 +690,7 @@
     const pos = cur ? s.audio.map((a) => a.index).indexOf(cur.index) : -1;
     if (!s.trackChosen) s.audioSel = Math.max(0, pos);
     else applyAudio(s.audioSel);
-    if (s.subSel >= 0) applySubtitle(s.subSel);
+    applySubtitleState();
     const cached = attempt.plan.transport === 'multicast' && tracks.cachedPmtInfo(attempt.plan.stream);
     if (cached) usePmt(s, cached);
     else if (attempt.plan.transport === 'multicast' && relay.internal()) {
@@ -730,24 +738,53 @@
     }
   }
 
+  // Applies the session's desired subtitle state to the player. Called at start and re-asserted, because some
+  // streams (SRG Full HD) enable a DVB subtitle track by themselves shortly after playback begins.
+  function applySubtitleState() {
+    const s = session;
+    if (!s || !hasAv) return;
+    try {
+      if (s.subSel >= 0 && s.subs[s.subSel]) {
+        av.setSelectTrack('TEXT', s.subs[s.subSel].index);
+        av.setSilentSubtitle(false);
+      } else if (s.subForceOn) {
+        av.setSilentSubtitle(false);
+      } else {
+        av.setSilentSubtitle(true);
+        hideSubtitle();
+      }
+    } catch (e) {
+      console.warn('[init7tv] Untertitel-Status', e);
+    }
+  }
+
+  function subtitleReassert() {
+    const g = gen;
+    applySubtitleState();
+    [1200, 4000].forEach((ms) => {
+      setTimeout(() => {
+        if (g === gen) applySubtitleState();
+      }, ms);
+    });
+  }
+
+  // Chooses a subtitle track by index, or turns subtitles off with i < 0.
   function applySubtitle(i) {
     const s = session;
     if (!s) return false;
-    try {
-      if (i < 0 || !s.subs[i]) {
-        av.setSilentSubtitle(true);
-        s.subSel = -1;
-        hideSubtitle();
-      } else {
-        av.setSelectTrack('TEXT', s.subs[i].index);
-        av.setSilentSubtitle(false);
-        s.subSel = i;
-      }
-      return true;
-    } catch (e) {
-      console.warn('[init7tv] Untertitel nicht wählbar', e);
-      return false;
-    }
+    s.subForceOn = false;
+    s.subSel = i >= 0 && s.subs[i] ? i : -1;
+    applySubtitleState();
+    return true;
+  }
+
+  // On/off when the player lists no selectable track (then AVPlay shows/hides its own DVB subtitles).
+  function setSubtitleVisible(on) {
+    const s = session;
+    if (!s) return;
+    s.subSel = -1;
+    s.subForceOn = !!on;
+    applySubtitleState();
   }
 
   const labelOf = (i) => {
@@ -913,10 +950,21 @@
       const t = session.subs[session.subSel];
       return { total: session.subs.length, name: t ? util.langName(t.lang) : 'Aus' };
     },
+    // Whether subtitle control makes sense now: a channel is playing in AVPlay (not the HTML5 preview).
+    subtitlesAvailable: () => !!(session && hasAv && session.plan && session.plan.engine !== 'html5'),
+    subtitlesOn: () => !!(session && (session.subSel >= 0 || session.subForceOn)),
     selectSubtitle(i) {
       const ok = applySubtitle(i);
       onTracks();
       return ok;
+    },
+    // Simple on/off, used when no selectable track is listed (e.g. SRG Full HD DVB subtitles).
+    setSubtitles(on) {
+      if (!session) return;
+      if (on && session.subs.length) applySubtitle(0);
+      else if (on) setSubtitleVisible(true);
+      else applySubtitle(-1);
+      onTracks();
     },
     streamInfo,
     // Height of the playing picture, for the banner's FHD/HD/SD badge.
