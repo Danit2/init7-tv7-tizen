@@ -128,6 +128,19 @@ zuerst am TV deinstallieren – dann gehen die alten Favoriten verloren.
   noch 10 Sekunden, solange kein anderer läuft.
 - **HLS-Sender bleiben hängen:** in den Einstellungen Empfang „Multicast“ wählen.
 
+## Betrieb in einem getrennten Netz
+
+Steht der Player in einem Netz ohne direkten Init7-Zugang (z. B. hinter einem Signage-Player im Technik-Netz),
+kann ein Gerät am Init7-Anschluss die Brücke bilden – ohne die Netze zu verbinden:
+
+- **Streams:** ein udpxy auf diesem Gerät holt den Multicast und liefert ihn per HTTP. In der App unter
+  Einstellungen → Multicast-Quelle → **Externer udpxy** mit dessen Adresse.
+- **Zugriffsprüfung:** Einstellungen → **Init7-Freigabe prüfen → Aus**, falls kein API-Proxy läuft.
+- **Senderliste, Programmführer, Full HD, Logos:** der kleine Proxy aus `tools/init7-api-proxy/`
+  (`docker compose up -d`). In der App unter Einstellungen → **API-Proxy** die Adresse `http://<gerät>:8088`
+  eintragen. Läuft der Proxy, meldet sich die App von selbst als freigeschaltet, „Init7-Freigabe prüfen“ kann
+  dann auf „Ein“ bleiben.
+
 ## Entwicklung
 
 ```bash
@@ -151,6 +164,7 @@ tizen/
   vendor/hls.min.js        hls.js für die Browser-Vorschau
 scripts/                   bauen, signieren, installieren, Vorschau-Server
 test/                      Node-Tests
+tools/init7-api-proxy/     eigenständiger API-Proxy (nginx) für Betrieb in einem getrennten Netz
 ```
 
 Der Code der App ist ES2015 ohne Build-Schritt (keine Destrukturierung, kein `async/await`, kein Flexbox-`gap`),

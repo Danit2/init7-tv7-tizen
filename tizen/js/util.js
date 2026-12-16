@@ -160,7 +160,7 @@
   function logoHtml(ch, tag) {
     const el = tag || 'span';
     const has = !!(ch && ch.logo);
-    const img = has ? `<img src="${esc(ch.logo)}" alt="">` : '';
+    const img = has ? `<img src="${esc(proxied(ch.logo))}" alt="">` : '';
     return `<${el} class="logo${has ? '' : ' fallback'}">${img}<span class="logo-abbr">${esc(
       channelAbbr(ch && ch.name)
     )}</span></${el}>`;
@@ -168,20 +168,24 @@
 
   // ---- HTTP ----
 
-  // In the desktop preview (served by scripts/dev-server.py over http://localhost) the Init7 hosts are
-  // reached through the dev server's proxy, because a browser page may not read them across origins.
-  // On the TV the packaged app has no such restriction and talks to Init7 directly.
-  const PROXIED_HOSTS = {
-    'https://api.tv.init7.net/': '/proxy/api.tv.init7.net/',
-    'https://api.init7.net/': '/proxy/api.init7.net/',
-    'https://www.init7.net/': '/proxy/www.init7.net/',
-  };
+  // The Init7 hosts that may be routed through a proxy. Everything else is left untouched.
+  const PROXIED_HOSTS = ['https://api.tv.init7.net/', 'https://api.init7.net/', 'https://www.init7.net/'];
   const isDesktopPreview = () => !!(window.location && /^https?:$/.test(window.location.protocol) && !window.tizen);
 
+  // Rewrites an Init7 URL to go through a proxy, as "<base>/proxy/<host>/<path>":
+  //   - the desktop preview (scripts/dev-server.py) uses the page's own origin, because a browser page may not
+  //     read the Init7 hosts across origins;
+  //   - on a TV/player in a network without direct Init7 access, the API-Proxy setting points at a proxy that
+  //     fetches from the Init7 side (e.g. a container on a dual-homed TrueNAS). On a normal Init7 line both are
+  //     off and the URL is used unchanged.
   function proxied(url) {
-    if (!isDesktopPreview()) return url;
-    const prefix = Object.keys(PROXIED_HOSTS).filter((p) => url.indexOf(p) === 0)[0];
-    return prefix ? PROXIED_HOSTS[prefix] + url.slice(prefix.length) : url;
+    const prefix = PROXIED_HOSTS.filter((p) => String(url).indexOf(p) === 0)[0];
+    if (!prefix) return url;
+    const rest = prefix.slice('https://'.length) + url.slice(prefix.length); // "<host>/<path>"
+    const base = (TV.settings && TV.settings.get('apiProxy', '')) || '';
+    if (base) return base.replace(/\/+$/, '') + '/proxy/' + rest;
+    if (isDesktopPreview()) return '/proxy/' + rest;
+    return url;
   }
 
   // GET with a time limit; resolves to the response text, rejects on network errors, timeouts and non-2xx.

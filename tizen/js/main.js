@@ -2,7 +2,7 @@
 (function (TV) {
   'use strict';
 
-  TV.version = '2.0.0';
+  TV.version = '2.2.0';
 
   const util = TV.util;
   const K = util.KEY;
@@ -157,6 +157,18 @@
     settingsView.show();
   };
   TV.actions.isFavMode = () => favMode && channels.favourites().length > 0;
+  // Called when "Init7-Freigabe prüfen" changes: drop the denied state and run the start flow again at once.
+  TV.actions.accessCheckChanged = () => {
+    authDenied = false;
+    status.hide();
+    start();
+  };
+  // Called when the API-Proxy address changes: re-check access, reload lineup/EPG/logos through the new route.
+  TV.actions.apiProxyChanged = () => {
+    authDenied = false;
+    status.hide();
+    start();
+  };
   TV.actions.reloadLineup = () => {
     toast('Senderliste wird geladen …');
     loadChannels().then(
@@ -303,6 +315,11 @@
     if (authDenied) {
       if (k === K.OK) {
         start();
+        return true;
+      }
+      // Still let the settings page open, so the access check can be turned off from the denied screen.
+      if (k === K.RIGHT || k === K.CH_LIST) {
+        TV.actions.openSettings();
         return true;
       }
       return k === K.BACK ? liveKey(k) : true;
@@ -622,14 +639,17 @@
           .allowed()
           .then((auth) => {
             settingsView.setAccess(auth);
-            if (!auth.allowed) {
+            // The gate can be turned off (Einstellungen → Init7-Freigabe prüfen): needed when the player sits on
+            // a separate network and gets the streams through a relay/udpxy that itself is on the Init7 line.
+            if (!auth.allowed && !settings.get('ignoreAccessCheck')) {
               authDenied = true;
               player.stop();
               banner.hide();
               status.show(
                 `Dieser Anschluss (${auth.ip}) ist nicht für Init7 TV7 freigeschaltet.\n` +
-                  'Die App funktioniert nur an einem Init7-Internetanschluss.\n' +
-                  'Neuer Versuch läuft automatisch – OK für sofort.'
+                  'Die App funktioniert nur an einem Init7-Anschluss – oder über einen Relay/udpxy, der an einem\n' +
+                  'Init7-Anschluss hängt. In dem Fall ▶ Einstellungen → „Init7-Freigabe prüfen“ auf „Aus“.\n' +
+                  '▶ Einstellungen · OK erneut versuchen.'
               );
               scheduleStart(AUTH_RETRY_MS);
               return null;

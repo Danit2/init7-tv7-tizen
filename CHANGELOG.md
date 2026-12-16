@@ -1,5 +1,23 @@
 # Änderungen
 
+## 2.2.0
+
+- Neue Einstellung **„API-Proxy“** (Erweitert). Zeigt ein Player auf ein Gerät, das am Init7-Anschluss hängt
+  (z. B. ein TrueNAS mit zwei Netzwerkkarten), laufen Senderliste, Programmführer, Full-HD-Liste und Senderlogos
+  auch in einem getrennten Netz. Leer = direkter Zugriff wie bisher.
+- Ist der API-Proxy gesetzt, läuft auch die Zugriffsprüfung darüber (also über den Init7-Anschluss), die App
+  meldet sich dann von selbst als freigeschaltet.
+- Fertiger, eigenständiger Proxy-Container unter `tools/init7-api-proxy/` (nginx, `docker compose up -d`).
+
+## 2.1.0
+
+- Neue Einstellung **„Init7-Freigabe prüfen“** (Erweitert). Auf „Aus“ überspringt die App die Zugriffsprüfung und
+  spielt trotzdem. Gedacht für einen Player in einem getrennten Netz, der die Sender über einen Relay/udpxy bekommt,
+  der an einem Init7-Anschluss hängt (z. B. ein TrueNAS mit zwei Netzwerkkarten).
+- Die Meldung „nicht freigeschaltet“ erklärt diesen Fall und lässt sich mit ▶ direkt auf die Einstellungen öffnen,
+  sodass die Prüfung auch von diesem Bildschirm aus abgeschaltet werden kann.
+- udpxy-Statusabfrage korrigiert (ohne abschliessenden Schrägstrich), damit „erreichbar“ in den Einstellungen stimmt.
+
 ## 2.0.0
 
 - Neue Oberfläche nach dem Vorbild von init7-tv-webos: Info-Banner, Senderliste links, TV-Guide mit Bild-in-Bild,

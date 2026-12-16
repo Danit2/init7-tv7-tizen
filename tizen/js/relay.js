@@ -30,7 +30,7 @@
         }
         resolve(false);
       }, timeoutMs);
-      xhr.open('GET', 'http://' + host() + '/status' + (internal() ? '' : '/'), true);
+      xhr.open('GET', 'http://' + host() + '/status', true);
       xhr.onreadystatechange = () => {
         if (xhr.readyState !== 4) return;
         clearTimeout(timer);

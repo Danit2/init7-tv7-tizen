@@ -38,6 +38,12 @@
     host: 'Adresse des udpxy-Servers, z. B. 192.168.1.10:4022. OK zum Bearbeiten.',
     engine:
       'Nur für HLS-Empfang. Automatisch: HD-Sender über AVPlay HLS, SD-Sender (MPEG-2) Segment für Segment. Zur Fehlersuche.',
+    access:
+      'Prüft beim Start, ob der Anschluss für Init7 TV7 freigeschaltet ist. Auf „Aus“, wenn der Stream über einen ' +
+      'Relay/udpxy aus einem getrennten Netz kommt.',
+    apiproxy:
+      'Nur wenn der Player Init7 nicht direkt erreicht: Proxy für Senderliste, Programmführer, Full-HD-Liste und ' +
+      'Logos, z. B. http://10.0.0.5:8088. Leer = direkt. OK zum Bearbeiten.',
     reload: 'Lädt die Senderliste und die Full-HD-Liste neu von Init7.',
     favs: 'Entfernt alle Favoriten.',
   };
@@ -46,6 +52,7 @@
   let focus = 0;
   let confirmFavs = false;
   let editing = false;
+  let editItem = null; // the text-input item currently being edited
   let relayState = null; // true / false / null (unknown)
   let access = null; // { ip, allowed } from main.js
 
@@ -66,6 +73,22 @@
         apply(v);
       },
     };
+  }
+
+  // A free-text setting (opens the on-screen keyboard). onSave(rawValue) validates and stores it.
+  function textInput(label, key, note, onSave) {
+    const it = {
+      label: label,
+      input: true,
+      key: key,
+      onSave: onSave,
+      value: () => settings.get(key) || '—',
+      note: () => (typeof note === 'function' ? note() : note),
+      change() {
+        startEdit(it);
+      },
+    };
+    return it;
   }
 
   function buildItems() {
@@ -103,21 +126,53 @@
       ),
     ];
     if (settings.get('source') === 'udpxy') {
-      list.push({
-        label: 'udpxy-Adresse',
-        input: true,
-        value: () => settings.get('udpxyHost'),
-        note: () => NOTES.host,
-        change() {
-          startEdit();
-        },
-      });
+      list.push(
+        textInput('udpxy-Adresse', 'udpxyHost', NOTES.host, (raw) => {
+          const host = raw
+            .trim()
+            .replace(/^https?:\/\//i, '')
+            .replace(/\/+$/, '');
+          if (host === settings.get('udpxyHost')) return;
+          if (/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) {
+            settings.set('udpxyHost', host);
+            TV.relay.reset();
+            if (TV.player.current()) TV.player.restart('source');
+            checkRelay();
+            TV.actions.toast('udpxy: ' + host);
+          } else {
+            TV.actions.toast('Ungültige Adresse');
+          }
+        })
+      );
     }
     list.push(
       choice('HLS-Player (Erweitert)', 'engine', ENGINE, NOTES.engine, (v) => {
         settings.set('engine', v);
         const info = TV.player.streamInfo();
         if (info && info.via !== 'relay' && info.via !== 'udpxy') TV.player.restart('engine');
+      }),
+      // "Ein" means the gate is active (ignoreAccessCheck = false), "Aus" means skip it.
+      choice(
+        'Init7-Freigabe prüfen (Erweitert)',
+        'ignoreAccessCheck',
+        [{ v: false, label: 'Ein' }, { v: true, label: 'Aus' }],
+        NOTES.access,
+        (v) => {
+          settings.set('ignoreAccessCheck', v);
+          TV.actions.accessCheckChanged();
+          TV.actions.toast(v ? 'Zugriffsprüfung aus' : 'Zugriffsprüfung ein');
+        }
+      ),
+      textInput('API-Proxy (Erweitert)', 'apiProxy', NOTES.apiproxy, (raw) => {
+        const url = raw.trim().replace(/\/+$/, '');
+        if (url === settings.get('apiProxy')) return;
+        if (url === '' || /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(url)) {
+          settings.set('apiProxy', url);
+          TV.actions.apiProxyChanged();
+          TV.actions.toast(url ? 'API-Proxy: ' + url : 'API-Proxy aus');
+        } else {
+          TV.actions.toast('Ungültige Adresse (http://IP:Port)');
+        }
       }),
       { sep: true },
       {
@@ -180,7 +235,7 @@
         const f = i === focus;
         let value = esc(it.value());
         if (it.input && f && editing) {
-          value = `<input class="s-input" type="text" value="${esc(settings.get('udpxyHost'))}">`;
+          value = `<input class="s-input" type="text" value="${esc(settings.get(it.key))}">`;
         } else if (f && !it.action && !it.input) {
           value = `<span class="arrow">‹</span>${value}<span class="arrow">›</span>`;
         }
@@ -220,32 +275,19 @@
     }
   }
 
-  function startEdit() {
+  function startEdit(item) {
     editing = true;
+    editItem = item;
     render();
   }
 
   function finishEdit(save) {
     if (!editing) return;
+    const item = editItem;
     editing = false;
+    editItem = null;
     const input = root.querySelector('.s-input');
-    if (save && input) {
-      const host = input.value
-        .trim()
-        .replace(/^https?:\/\//i, '')
-        .replace(/\/+$/, '');
-      if (host === settings.get('udpxyHost')) {
-        // unchanged
-      } else if (/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) {
-        settings.set('udpxyHost', host);
-        TV.relay.reset();
-        if (TV.player.current()) TV.player.restart('source');
-        checkRelay();
-        TV.actions.toast('udpxy: ' + host);
-      } else {
-        TV.actions.toast('Ungültige Adresse');
-      }
-    }
+    if (save && input && item && item.onSave) item.onSave(input.value);
     if (input) input.blur();
     render();
   }

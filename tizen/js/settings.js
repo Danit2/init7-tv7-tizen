@@ -26,6 +26,8 @@
     source: 'tv', // 'tv': the relay service in the app | 'udpxy': an external udpxy server
     udpxyHost: '192.168.1.10:40222',
     engine: 'auto', // HLS playback: 'auto' | 'avplay' (AVPlay HLS) | 'ts' (AVPlay segments) | 'html5' (hls.js)
+    ignoreAccessCheck: false, // skip the Init7 entitlement gate — for a relay/udpxy that feeds a separate network
+    apiProxy: '', // base URL of a proxy for the Init7 HTTP endpoints (lineup, EPG, Full HD, logos); '' = direct
   };
 
   const settings = {

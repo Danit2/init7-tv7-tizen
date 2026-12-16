@@ -1,0 +1,17 @@
+# Init7 API-Proxy — bringt Senderliste, Programmführer, Full-HD-Liste und Logos
+# von Init7 in ein Netz, das Init7 nicht direkt erreicht (z. B. das Technik-Netz).
+# Läuft auf einem Gerät, das am Init7-Anschluss hängt (z. B. TrueNAS mit zwei Netzwerkkarten).
+#
+# Start:   docker compose up -d
+# Test:    http://<dieses-geraet>:8088/   ->  "init7 api proxy ok"
+# In der App: Einstellungen -> API-Proxy -> http://<dieses-geraet>:8088
+services:
+  init7-apiproxy:
+    image: nginx:alpine
+    container_name: init7-apiproxy
+    # host-Netz: der Proxy geht genauso ins Internet wie das Gerät selbst (wie dein curl-Test),
+    # und lauscht auf Port 8088 auf allen Netzwerkkarten – also auch auf der Technik-Seite.
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
